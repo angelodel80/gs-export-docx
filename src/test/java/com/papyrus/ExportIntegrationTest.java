@@ -82,6 +82,16 @@ class ExportIntegrationTest {
                 assertThat(cellText(right.getRow(0).getCell(1))).isEqualTo(fragment.text(LITERARY));
                 assertThat(cellText(right.getRow(0).getCell(2))).isEqualTo(fragment.text(TRANSLATION));
                 assertThat(cellText(right.getRow(1).getCell(0))).isEqualTo(fragment.text(PHILOLOGICAL));
+                var sourcesAndApparatus = left.getRow(0).getCell(0).getParagraphs();
+                int apparatusStart = fragment.text(SOURCES).split("\n", -1).length + 1;
+                assertThat(sourcesAndApparatus.subList(0, apparatusStart))
+                        .extracting(XWPFParagraph::getAlignment).containsOnly(ParagraphAlignment.LEFT);
+                assertThat(sourcesAndApparatus.subList(apparatusStart, sourcesAndApparatus.size()))
+                        .extracting(XWPFParagraph::getAlignment).containsOnly(ParagraphAlignment.BOTH);
+                assertThat(right.getRow(0).getCell(2).getParagraphs())
+                        .extracting(XWPFParagraph::getAlignment).containsOnly(ParagraphAlignment.BOTH);
+                assertThat(right.getRow(1).getCell(0).getParagraphs())
+                        .extracting(XWPFParagraph::getAlignment).containsOnly(ParagraphAlignment.BOTH);
                 var numbers = left.getRow(0).getCell(1).getParagraphs().stream().map(XWPFParagraph::getText).toList();
                 assertThat(numbers).contains("5", "10", i == 0 ? "16" : "11");
             }

@@ -73,10 +73,18 @@ public class WordStyles {
     }
 
     public void content(XWPFTableCell cell, String text, String style) {
-        for (String line : text.split("\n", -1)) paragraph(cell, line, style);
+        content(cell, text, style, ParagraphAlignment.LEFT);
+    }
+
+    public void content(XWPFTableCell cell, String text, String style, ParagraphAlignment alignment) {
+        for (String line : text.split("\n", -1)) paragraph(cell, line, style, alignment);
     }
 
     public void paragraph(XWPFTableCell cell, String text, String style) {
+        paragraph(cell, text, style, ParagraphAlignment.LEFT);
+    }
+
+    private void paragraph(XWPFTableCell cell, String text, String style, ParagraphAlignment alignment) {
         XWPFParagraph p;
         if (cell.getParagraphs().size() == 1 && cell.getParagraphs().get(0).getRuns().isEmpty()
                 && cell.getParagraphs().get(0).getStyle() == null) p = cell.getParagraphs().get(0);
@@ -84,7 +92,7 @@ public class WordStyles {
         p.setStyle(style);
         p.setSpacingAfter(0); p.setSpacingBefore(0);
         p.setSpacingBetween(12, LineSpacingRule.EXACT); // same baseline for marginal numbers and text
-        if (style.equals("LineNumber")) p.setAlignment(ParagraphAlignment.RIGHT);
+        p.setAlignment(style.equals("LineNumber") ? ParagraphAlignment.RIGHT : alignment);
         var run = p.createRun();
         run.setFontFamily(style.equals("GreekText") ? config.greekFont() : config.latinFont());
         run.setFontSize(style.equals("LineNumber") ? 8 : 10);
