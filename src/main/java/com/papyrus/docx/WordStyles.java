@@ -73,18 +73,26 @@ public class WordStyles {
     }
 
     public void content(XWPFTableCell cell, String text, String style) {
-        content(cell, text, style, ParagraphAlignment.LEFT);
+        content(cell, text, style, ParagraphAlignment.LEFT, false);
     }
 
     public void content(XWPFTableCell cell, String text, String style, ParagraphAlignment alignment) {
-        for (String line : text.split("\n", -1)) paragraph(cell, line, style, alignment);
+        content(cell, text, style, alignment, false);
+    }
+
+    public void content(XWPFTableCell cell, String text, String style, boolean inlineFormatting) {
+        content(cell, text, style, ParagraphAlignment.LEFT, inlineFormatting);
+    }
+
+    public void content(XWPFTableCell cell, String text, String style, ParagraphAlignment alignment, boolean inlineFormatting) {
+        for (String line : text.split("\n", -1)) paragraph(cell, line, style, alignment, inlineFormatting);
     }
 
     public void paragraph(XWPFTableCell cell, String text, String style) {
-        paragraph(cell, text, style, ParagraphAlignment.LEFT);
+        paragraph(cell, text, style, ParagraphAlignment.LEFT, false);
     }
 
-    private void paragraph(XWPFTableCell cell, String text, String style, ParagraphAlignment alignment) {
+    private void paragraph(XWPFTableCell cell, String text, String style, ParagraphAlignment alignment, boolean inlineFormatting) {
         XWPFParagraph p;
         if (cell.getParagraphs().size() == 1 && cell.getParagraphs().get(0).getRuns().isEmpty()
                 && cell.getParagraphs().get(0).getStyle() == null) p = cell.getParagraphs().get(0);
@@ -93,14 +101,52 @@ public class WordStyles {
         p.setSpacingAfter(0); p.setSpacingBefore(0);
         p.setSpacingBetween(12, LineSpacingRule.EXACT); // same baseline for marginal numbers and text
         p.setAlignment(style.equals("LineNumber") ? ParagraphAlignment.RIGHT : alignment);
+        if (!inlineFormatting) {
+            appendRunText(createStyledRun(p, style, false, false), text);
+            return;
+        }
+        appendInlineHtmlRuns(p, text, style);
+    }
+
+    private XWPFRun createStyledRun(XWPFParagraph p, String style, boolean bold, boolean superscript) {
         var run = p.createRun();
         run.setFontFamily(style.equals("GreekText") ? config.greekFont() : config.latinFont());
         run.setFontSize(style.equals("LineNumber") ? 8 : 10);
+        if (bold) run.setBold(true);
+        if (superscript) run.setSubscript(VerticalAlign.SUPERSCRIPT);
+        return run;
+    }
+
+    private void appendRunText(XWPFRun run, String text) {
         // Word needs explicit tab elements; ordinary spaces are written with xml:space="preserve" by POI.
         String[] parts = text.split("\t", -1);
         for (int i = 0; i < parts.length; i++) {
             if (i > 0) run.addTab();
             run.setText(parts[i]);
+        }
+    }
+
+    private void appendInlineHtmlRuns(XWPFParagraph p, String text, String style) {
+        int boldDepth = 0;
+        int supDepth = 0;
+        int pos = 0;
+        var matcher = Pattern.compile("<(/?)(strong|sup)>").matcher(text);
+        while (matcher.find()) {
+            if (matcher.start() > pos) {
+                appendRunText(createStyledRun(p, style, boldDepth > 0, supDepth > 0),
+                        text.substring(pos, matcher.start()));
+            }
+            boolean closing = "/".equals(matcher.group(1));
+            String tag = matcher.group(2);
+            if ("strong".equals(tag)) {
+                boldDepth = closing ? Math.max(0, boldDepth - 1) : boldDepth + 1;
+            } else {
+                supDepth = closing ? Math.max(0, supDepth - 1) : supDepth + 1;
+            }
+            pos = matcher.end();
+        }
+        if (pos < text.length() || pos == 0) {
+            appendRunText(createStyledRun(p, style, boldDepth > 0, supDepth > 0), text.substring(pos));
         }
     }
 

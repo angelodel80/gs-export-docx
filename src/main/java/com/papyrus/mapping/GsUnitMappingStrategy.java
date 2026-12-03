@@ -78,7 +78,7 @@ public class GsUnitMappingStrategy implements EditionMappingStrategy {
                 throw ExportException.invalid("Unità mancanti in " + unit.id() + ": " + String.join(", ", missing));
             }
             if (fragments.size() >= limits.maxStructuralUnits()) throw ExportException.tooLarge("Troppi frammenti da impaginare.");
-            fragments.add(new Edition.Fragment(unit.id(), unit.title(), texts));
+            fragments.add(new Edition.Fragment(unit.id(), unit.title(), texts, conversion.supportsInlineHtml()));
         } else {
             for (String id : unit.children()) visit(byId.get(id), byId, visited, fragments, conversion);
         }
