@@ -6,4 +6,5 @@ import java.util.Set;
 public interface TextConversionStrategy {
     Set<String> names();
     String convert(String language, String content);
+    default boolean supportsInlineHtml() { return false; }
 }

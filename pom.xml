@@ -10,7 +10,7 @@
   </parent>
   <groupId>com.papyrus</groupId>
   <artifactId>gs-export-docx</artifactId>
-  <version>0.2.0-SNAPSHOT</version>
+  <version>0.3.0</version>
   <name>gs-export-docx</name>
   <description>Conservative XML package to DOCX export with optional eXist archiving</description>
   <properties>

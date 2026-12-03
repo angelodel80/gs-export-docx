@@ -14,12 +14,13 @@ public class DiplomaticPageStrategy implements PageLayoutStrategy {
     public DiplomaticPageStrategy(WordStyles styles) { this.styles = styles; }
 
     public void render(XWPFDocument doc, Edition.Fragment fragment, int ordinal) {
+        boolean inline = fragment.inlineFormatting();
         var table = styles.table(doc, 4150, 950, 4538);
         var row = table.getRow(0);
-        styles.content(row.getCell(0), fragment.text(SOURCES), "LatinText");
+        styles.content(row.getCell(0), fragment.text(SOURCES), "LatinText", inline);
         styles.paragraph(row.getCell(0), "", "LatinText");
-        styles.content(row.getCell(0), fragment.text(PALEOGRAPHIC), "GreekText", ParagraphAlignment.BOTH);
+        styles.content(row.getCell(0), fragment.text(PALEOGRAPHIC), "GreekText", ParagraphAlignment.BOTH, inline);
         styles.lineNumbers(row.getCell(1), fragment.text(DIPLOMATIC), styles.fragmentLabel(fragment));
-        styles.content(row.getCell(2), fragment.text(DIPLOMATIC), "GreekText");
+        styles.content(row.getCell(2), fragment.text(DIPLOMATIC), "GreekText", inline);
     }
 }

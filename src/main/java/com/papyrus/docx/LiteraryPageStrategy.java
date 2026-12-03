@@ -15,11 +15,12 @@ public class LiteraryPageStrategy implements PageLayoutStrategy {
     public LiteraryPageStrategy(WordStyles styles) { this.styles = styles; }
 
     public void render(XWPFDocument doc, Edition.Fragment fragment, int ordinal) {
+        boolean inline = fragment.inlineFormatting();
         var table = styles.table(doc, 800, 4419, 4419);
         var row = table.getRow(0);
         styles.lineNumbers(row.getCell(0), fragment.text(LITERARY), styles.fragmentLabel(fragment));
-        styles.content(row.getCell(1), fragment.text(LITERARY), "GreekText");
-        styles.content(row.getCell(2), fragment.text(TRANSLATION), "LatinText", ParagraphAlignment.BOTH);
+        styles.content(row.getCell(1), fragment.text(LITERARY), "GreekText", inline);
+        styles.content(row.getCell(2), fragment.text(TRANSLATION), "LatinText", ParagraphAlignment.BOTH, inline);
         var apparatus = table.createRow();
         var cell = apparatus.getCell(0);
         var pr = cell.getCTTc().getTcPr();
@@ -28,6 +29,6 @@ public class LiteraryPageStrategy implements PageLayoutStrategy {
         cell.setWidth(Integer.toString(WordStyles.WIDTH));
         apparatus.removeCell(2);
         apparatus.removeCell(1);
-        styles.content(cell, fragment.text(PHILOLOGICAL), "GreekText", ParagraphAlignment.BOTH);
+        styles.content(cell, fragment.text(PHILOLOGICAL), "GreekText", ParagraphAlignment.BOTH, inline);
     }
 }

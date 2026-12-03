@@ -5,6 +5,7 @@ import com.papyrus.application.DocumentProcessorService;
 import com.papyrus.config.ExportProperties;
 import com.papyrus.domain.*;
 import com.papyrus.docx.DocumentRenderer;
+import com.papyrus.docx.WordStyles;
 import com.papyrus.infrastructure.exist.ArchiveGateway;
 import com.papyrus.mapping.*;
 import com.papyrus.xml.XmlPackageReader;
@@ -236,5 +237,27 @@ class ExportIntegrationTest {
             finish.countDown();
             assertThat(new String(future.get(3, TimeUnit.SECONDS).bytes(), StandardCharsets.UTF_8)).isEqualTo("pherc-1025");
         } finally { finish.countDown(); executor.shutdownNow(); }
+    }
+
+    @Test void viewerHtmlRendersBoldAndSuperscriptWhilePreserveKeepsLiteralTags() throws Exception {
+        var styles = new WordStyles(limits);
+        try (var doc = new XWPFDocument()) {
+            var cell = styles.table(doc, WordStyles.WIDTH).getRow(0).getCell(0);
+            styles.content(cell, "a <strong>β</strong> c<sup>+1</sup>", "GreekText", true);
+            styles.content(cell, "a <strong>β</strong>", "GreekText", false);
+            var out = new ByteArrayOutputStream();
+            doc.write(out);
+            try (var reopened = new XWPFDocument(new ByteArrayInputStream(out.toByteArray()))) {
+                var paragraphs = reopened.getTables().get(0).getRow(0).getCell(0).getParagraphs();
+                var formatted = paragraphs.get(0);
+                assertThat(formatted.getText()).isEqualTo("a β c+1");
+                assertThat(formatted.getRuns()).anyMatch(r -> r.isBold() && "β".equals(r.getText(0)));
+                assertThat(formatted.getRuns()).anyMatch(r -> "+1".equals(r.getText(0))
+                        && r.getCTR().isSetRPr()
+                        && r.getCTR().getRPr().sizeOfVertAlignArray() > 0
+                        && "superscript".equals(r.getCTR().getRPr().getVertAlignArray(0).getVal().toString()));
+                assertThat(paragraphs.get(1).getText()).isEqualTo("a <strong>β</strong>");
+            }
+        }
     }
 }
